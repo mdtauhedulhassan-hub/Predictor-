@@ -1,9 +1,25 @@
 {
   "name": "Question Predictor",
   "short_name": "Predictor",
-  "start_url": ".",
+  "description": "Analyze past admission papers, take mock exams, track weak topics",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#1a73e8",
-  "icons": []
+  "orientation": "portrait",
+  "background_color": "#5b3df5",
+  "theme_color": "#5b3df5",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
 }
