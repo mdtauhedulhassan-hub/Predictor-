@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<title>Question Predictor</title>
+<style>
+ body{font-family:sans-serif;margin:0;padding:16px;background:#f4f6fb}
+ h2{margin-top:0}
+ .card{background:#fff;padding:14px;border-radius:12px;margin-bottom:12px;box-shadow:0 1px 4px #0002}
+ textarea,input,select{width:100%;box-sizing:border-box;padding:10px;margin:6px 0;font-size:16px}
+ button{background:#1a73e8;color:#fff;border:0;padding:12px 16px;border-radius:8px;font-size:16px;width:100%;margin-top:6px}
+ #out{white-space:pre-wrap;line-height:1.5}
+ #status{color:#555;font-size:14px}
+</style>
+</head>
+<body>
+<h2>Question Predictor</h2>
+
+<div class="card">
+ <b>1. Gemini API key</b>
+ <input id="key" type="password" placeholder="Paste Gemini API key">
+ <input id="model" placeholder="Model name">
+ <small>Model name is set for you. Change it only if you get a model error.</small>
+ <button onclick="saveKey()">Save</button>
+</div>
+
+<div class="card">
+ <b>2. Previous year question PDFs</b>
+ <input id="pdfs" type="file" accept="application/pdf" multiple>
+ <div id="status"></div>
+</div>
+
+<div class="card">
+ <b>3. Instructions</b>
+ <textarea id="inst" rows="5" placeholder="Type instructions, e.g. Make a 100 mark MCQ paper from the topics that repeat most"></textarea>
+ <input id="pic" type="file" accept="image/*">
+ <small>Or add a photo of the instructions</small>
+ <button onclick="run()">Analyze and make paper</button>
+</div>
+
+<div class="card"><b>Result</b><div id="out"></div><button onclick="copyOut()">Copy result</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const $=id=>document.getElementById(id);
+const DEFAULT_MODEL='gemini-3.1-flash-lite';
+$('key').value=localStorage.getItem('gk')||'';
+$('model').value=localStorage.getItem('gm')||DEFAULT_MODEL;
+function saveKey(){
+ localStorage.setItem('gk',$('key').value.trim());
+ localStorage.setItem('gm',$('model').value.trim()||DEFAULT_MODEL);
+ alert('Saved');
+}
+function copyOut(){navigator.clipboard.writeText($('out').textContent);alert('Copied')}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function readPdf(file,idx,total){
+ const buf=await file.arrayBuffer();
+ const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+ let text='';
+ for(let p=1;p<=pdf.numPages;p++){
+  const page=await pdf.getPage(p);
+  const c=await page.getTextContent();
+  text+=c.items.map(i=>i.str).join(' ')+'\n';
+  $('status').textContent='Reading file '+(idx+1)+' of '+total+', page '+p+' of '+pdf.numPages;
+ }
+ return '=== '+file.name+' ===\n'+text;
+}
+
+function toBase64(file){
+ return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(file)});
+}
+
+async function ask(parts){
+ const key=localStorage.getItem('gk');
+ const model=localStorage.getItem('gm')||DEFAULT_MODEL;
+ if(!key)throw new Error('Paste and save your Gemini key first');
+ const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent';
+ for(let attempt=1;attempt<=6;attempt++){
+  const res=await fetch(url,{
+   method:'POST',
+   headers:{'content-type':'application/json','x-goog-api-key':key},
+   body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{maxOutputTokens:8000}})
+  });
+  const j=await res.json();
+  if(res.status===429||res.status===503){
+   const wait=15*attempt;
+   for(let s=wait;s>0;s--){$('status').textContent='Free limit hit. Waiting '+s+'s then retrying (try '+attempt+' of 6)';await sleep(1000)}
+   continue;
+  }
+  if(j.error)throw new Error(j.error.message);
+  const cand=j.candidates&&j.candidates[0];
+  if(!cand||!cand.content)throw new Error('Empty answer. Try again.');
+  return cand.content.parts.map(p=>p.text||'').join('');
+ }
+ throw new Error('Free limit still busy. Wait a few minutes and tap the button again.');
+}
+
+async function run(){
+ try{
+  const files=[...$('pdfs').files];
+  if(!files.length){alert('Pick PDFs first');return}
+  $('out').textContent='Reading PDFs...';
+  let texts=[];
+  for(let i=0;i<files.length;i++)texts.push(await readPdf(files[i],i,files.length));
+
+  let summaries=[];
+  for(let i=0;i<texts.length;i++){
+   $('out').textContent='Analyzing file '+(i+1)+' of '+texts.length+'...';
+   const t=texts[i].slice(0,400000);
+   if(t.trim().length<200){summaries.push('(No readable text in '+files[i].name+'. It may be a scanned PDF.)');continue}
+   summaries.push(await ask([{text:'These are admission exam questions. List every topic and question type, how many questions per topic, and keep a short sample of the hardest questions. Be compact.\n\n'+t}]));
+  }
+
+  $('out').textContent='Making your paper...';
+  const parts=[];
+  const pic=$('pic').files[0];
+  if(pic)parts.push({inline_data:{mime_type:pic.type,data:await toBase64(pic)}});
+  parts.push({text:'Here are analyses of several years of past admission questions:\n\n'+summaries.join('\n\n---\n\n')+'\n\nInstructions from the student:\n'+($('inst').value||'(see the picture)')+'\n\nFollow the instructions exactly. Predict the most likely topics, then write the paper with an answer key.'});
+  $('out').textContent=await ask(parts);
+  $('status').textContent='Done';
+ }catch(e){$('out').textContent='Error: '+e.message}
+}
+</script>
+</body>
+</html>
