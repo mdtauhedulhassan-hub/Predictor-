@@ -29,6 +29,7 @@
 <div class="card">
  <b>2. Previous year question PDFs</b>
  <input id="pdfs" type="file" accept="application/pdf" multiple>
+ <small>Works with scanned PDFs too. Scanned pages are read as pictures, so it is slower.</small>
  <div id="status"></div>
 </div>
 
@@ -47,6 +48,7 @@
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const $=id=>document.getElementById(id);
 const DEFAULT_MODEL='gemini-3.1-flash-lite';
+const PAGES_PER_CALL=10;
 $('key').value=localStorage.getItem('gk')||'';
 $('model').value=localStorage.getItem('gm')||DEFAULT_MODEL;
 function saveKey(){
@@ -57,19 +59,6 @@ function saveKey(){
 function copyOut(){navigator.clipboard.writeText($('out').textContent);alert('Copied')}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-async function readPdf(file,idx,total){
- const buf=await file.arrayBuffer();
- const pdf=await pdfjsLib.getDocument({data:buf}).promise;
- let text='';
- for(let p=1;p<=pdf.numPages;p++){
-  const page=await pdf.getPage(p);
-  const c=await page.getTextContent();
-  text+=c.items.map(i=>i.str).join(' ')+'\n';
-  $('status').textContent='Reading file '+(idx+1)+' of '+total+', page '+p+' of '+pdf.numPages;
- }
- return '=== '+file.name+' ===\n'+text;
-}
-
 function toBase64(file){
  return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(file)});
 }
@@ -79,16 +68,21 @@ async function ask(parts){
  const model=localStorage.getItem('gm')||DEFAULT_MODEL;
  if(!key)throw new Error('Paste and save your Gemini key first');
  const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent';
- for(let attempt=1;attempt<=6;attempt++){
-  const res=await fetch(url,{
-   method:'POST',
-   headers:{'content-type':'application/json','x-goog-api-key':key},
-   body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{maxOutputTokens:8000}})
-  });
-  const j=await res.json();
+ for(let attempt=1;attempt<=8;attempt++){
+  let res,j;
+  try{
+   res=await fetch(url,{
+    method:'POST',
+    headers:{'content-type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{maxOutputTokens:8000}})
+   });
+   j=await res.json();
+  }catch(e){
+   await sleep(5000);continue;
+  }
   if(res.status===429||res.status===503){
-   const wait=15*attempt;
-   for(let s=wait;s>0;s--){$('status').textContent='Free limit hit. Waiting '+s+'s then retrying (try '+attempt+' of 6)';await sleep(1000)}
+   const wait=20*attempt;
+   for(let s=wait;s>0;s--){$('status').textContent='Free limit hit. Waiting '+s+'s then retrying (try '+attempt+' of 8)';await sleep(1000)}
    continue;
   }
   if(j.error)throw new Error(j.error.message);
@@ -99,27 +93,60 @@ async function ask(parts){
  throw new Error('Free limit still busy. Wait a few minutes and tap the button again.');
 }
 
+async function renderPage(pdf,p){
+ const page=await pdf.getPage(p);
+ const base=page.getViewport({scale:1});
+ const scale=Math.min(1.6,1400/Math.max(base.width,base.height)*1.0+0.6);
+ const vp=page.getViewport({scale:scale});
+ const canvas=document.createElement('canvas');
+ canvas.width=vp.width;canvas.height=vp.height;
+ await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+ const data=canvas.toDataURL('image/jpeg',0.7).split(',')[1];
+ canvas.width=0;canvas.height=0;
+ return data;
+}
+
+const EXTRACT='These are scanned pages from a past university admission exam. Read every question on the pages, in Bangla or English as written. For each question write: the subject, the topic, and the question text with its options. Skip page headers and instructions. Keep it compact and complete. Do not invent questions.';
+
+async function readFile(file,idx,total){
+ const buf=await file.arrayBuffer();
+ const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+ const n=pdf.numPages;
+ let out=[];
+ for(let start=1;start<=n;start+=PAGES_PER_CALL){
+  const end=Math.min(n,start+PAGES_PER_CALL-1);
+  const parts=[];
+  for(let p=start;p<=end;p++){
+   $('status').textContent='File '+(idx+1)+' of '+total+': preparing page '+p+' of '+n;
+   parts.push({inline_data:{mime_type:'image/jpeg',data:await renderPage(pdf,p)}});
+  }
+  parts.push({text:EXTRACT});
+  $('status').textContent='File '+(idx+1)+' of '+total+': Gemini is reading pages '+start+' to '+end+' of '+n;
+  out.push(await ask(parts));
+ }
+ return '=== '+file.name+' ===\n'+out.join('\n');
+}
+
 async function run(){
  try{
   const files=[...$('pdfs').files];
   if(!files.length){alert('Pick PDFs first');return}
-  $('out').textContent='Reading PDFs...';
-  let texts=[];
-  for(let i=0;i<files.length;i++)texts.push(await readPdf(files[i],i,files.length));
-
-  let summaries=[];
-  for(let i=0;i<texts.length;i++){
-   $('out').textContent='Analyzing file '+(i+1)+' of '+texts.length+'...';
-   const t=texts[i].slice(0,400000);
-   if(t.trim().length<200){summaries.push('(No readable text in '+files[i].name+'. It may be a scanned PDF.)');continue}
-   summaries.push(await ask([{text:'These are admission exam questions. List every topic and question type, how many questions per topic, and keep a short sample of the hardest questions. Be compact.\n\n'+t}]));
+  let extracted=[];
+  for(let i=0;i<files.length;i++){
+   $('out').textContent='Reading file '+(i+1)+' of '+files.length+'. This takes a while. Keep the screen on.';
+   extracted.push(await readFile(files[i],i,files.length));
   }
+
+  $('out').textContent='Analyzing all years together...';
+  $('status').textContent='';
+  const all=extracted.join('\n\n');
+  const analysis=await ask([{text:'Here are the questions extracted from several years of past admission exams:\n\n'+all.slice(0,700000)+'\n\nList every subject and topic with how many questions came each year, which topics repeat most, the question styles, and the difficulty. Be compact.'}]);
 
   $('out').textContent='Making your paper...';
   const parts=[];
   const pic=$('pic').files[0];
   if(pic)parts.push({inline_data:{mime_type:pic.type,data:await toBase64(pic)}});
-  parts.push({text:'Here are analyses of several years of past admission questions:\n\n'+summaries.join('\n\n---\n\n')+'\n\nInstructions from the student:\n'+($('inst').value||'(see the picture)')+'\n\nFollow the instructions exactly. Predict the most likely topics, then write the paper with an answer key.'});
+  parts.push({text:'Analysis of past admission exams:\n\n'+analysis+'\n\nA sample of the real past questions:\n\n'+all.slice(0,150000)+'\n\nInstructions from the student:\n'+($('inst').value||'(see the picture)')+'\n\nFollow the instructions exactly. Predict the most likely topics from the real past questions above, then write the paper with an answer key. Use the same language and style as the real papers.'});
   $('out').textContent=await ask(parts);
   $('status').textContent='Done';
  }catch(e){$('out').textContent='Error: '+e.message}
