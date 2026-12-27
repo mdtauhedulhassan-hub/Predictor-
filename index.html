@@ -3,45 +3,252 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#5b3df5">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg">
 <title>Question Predictor</title>
 <style>
- body{font-family:sans-serif;margin:0;padding:16px;background:#f4f6fb}
- h2{margin-top:0}
- .card{background:#fff;padding:14px;border-radius:12px;margin-bottom:12px;box-shadow:0 1px 4px #0002}
- textarea,input,select{width:100%;box-sizing:border-box;padding:10px;margin:6px 0;font-size:16px}
- button{background:#1a73e8;color:#fff;border:0;padding:12px 16px;border-radius:8px;font-size:16px;width:100%;margin-top:6px}
- #out{white-space:pre-wrap;line-height:1.5}
- #status{color:#555;font-size:14px}
+ *{box-sizing:border-box}
+ body{margin:0;font-family:'Segoe UI',Roboto,sans-serif;background:#eef1fb;color:#1f2340;padding-bottom:84px}
+ .hero{background:linear-gradient(135deg,#5b3df5,#8e44ff 55%,#ff5f9e);color:#fff;padding:26px 20px 56px;text-align:center;border-radius:0 0 32px 32px}
+ .logo{width:74px;height:74px;border-radius:20px;box-shadow:0 8px 22px rgba(0,0,0,.28);animation:float 3s ease-in-out infinite;display:block;margin:0 auto 10px}
+ @keyframes float{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}
+ @keyframes fadeup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+ @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+ @keyframes pulse{0%,100%{box-shadow:0 4px 12px rgba(255,95,158,.4)}50%{box-shadow:0 4px 24px rgba(255,95,158,.85)}}
+ .tab.on{animation:fadeup .35s ease}
+ .q,.card{animation:fadeup .4s ease}
+ button.go{animation:pulse 2.2s ease-in-out infinite}
+ .nav div{transition:transform .2s,color .2s}
+ .nav div.on{transform:translateY(-4px)}
+ .nav div.on span{animation:pop .35s ease}
+ .score{animation:pop .5s ease}
+ button.install{background:linear-gradient(135deg,#17c9a0,#0bb07b);display:none;margin:14px auto 0;width:auto;padding:11px 22px;animation:pop .5s ease}
+ .hero h1{margin:0;font-size:25px}
+ .hero p{margin:6px 0 0;font-size:13px;opacity:.92}
+ .wrap{padding:0 14px 20px;margin-top:-36px;max-width:640px;margin-left:auto;margin-right:auto}
+ .tab{display:none}
+ .tab.on{display:block}
+ .card{background:#fff;border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 6px 20px rgba(60,40,160,.12)}
+ .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+ .num{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#5b3df5,#ff5f9e);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+ .head b{font-size:17px}
+ label{display:block;font-size:13px;font-weight:600;color:#5a5f85;margin:12px 0 4px}
+ textarea,input,select{width:100%;padding:12px;font-size:16px;border:2px solid #e2e5f5;border-radius:12px;background:#f8f9ff;color:#1f2340;font-family:inherit}
+ textarea:focus,input:focus,select:focus{outline:none;border-color:#8e44ff;background:#fff}
+ input[type=file]{padding:10px;background:#f3efff;border:2px dashed #b9a6ff}
+ input[type=checkbox]{width:auto;margin-right:8px}
+ .row{display:flex;gap:10px}
+ .row>div{flex:1}
+ small{display:block;color:#7b80a6;font-size:12px;margin-top:5px;line-height:1.4}
+ button{width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:700;color:#fff;margin-top:12px;cursor:pointer;background:linear-gradient(135deg,#5b3df5,#8e44ff);box-shadow:0 4px 12px rgba(91,61,245,.35)}
+ button:active{transform:scale(.98)}
+ button.go{background:linear-gradient(135deg,#ff5f9e,#ff8a4c);box-shadow:0 4px 12px rgba(255,95,158,.4);font-size:17px;padding:16px}
+ button.green{background:linear-gradient(135deg,#0bb07b,#17c9a0);box-shadow:0 4px 12px rgba(11,176,123,.35)}
+ button.ghost{background:#eef1fb;color:#5b3df5;box-shadow:none}
+ button.small{width:auto;padding:8px 14px;font-size:13px;margin-top:8px;border-radius:10px}
+ .bar{height:10px;background:#e8eaf8;border-radius:8px;overflow:hidden;margin-top:12px;display:none}
+ .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5b3df5,#ff5f9e);border-radius:8px;transition:width .4s}
+ .status{color:#5a5f85;font-size:13px;margin-top:8px;font-weight:600}
+ .out{white-space:pre-wrap;line-height:1.75;font-size:15px;background:#fafbff;border-radius:14px;padding:14px;margin-top:6px;min-height:50px;border:1px solid #e8eaf8}
+ .tip{background:#fff7e0;border-radius:12px;padding:10px 12px;font-size:13px;color:#7a5b00;margin-top:12px}
+ details.guide{background:#fff;border-radius:20px;padding:16px 18px;margin-bottom:14px;box-shadow:0 6px 20px rgba(60,40,160,.12);border-left:6px solid #17c9a0}
+ details.guide summary{font-weight:700;font-size:16px;cursor:pointer;color:#0b8a66}
+ details.guide ol{margin:12px 0 4px;padding-left:20px;line-height:1.7;font-size:14px}
+ details.guide a{color:#5b3df5;font-weight:700}
+ .warn{background:#fff0f3;color:#b0224b;border-radius:10px;padding:9px 11px;font-size:13px;margin-top:10px}
+ .nav{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;box-shadow:0 -4px 18px rgba(60,40,160,.15);z-index:10}
+ .nav div{flex:1;text-align:center;padding:10px 2px 12px;font-size:11px;font-weight:700;color:#8a8fb5;cursor:pointer}
+ .nav div span{display:block;font-size:20px}
+ .nav div.on{color:#5b3df5}
+ .q{background:#fff;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 4px 14px rgba(60,40,160,.1)}
+ .q p{margin:0 0 10px;font-weight:600;line-height:1.5}
+ .opt{display:block;padding:11px 12px;border:2px solid #e2e5f5;border-radius:12px;margin-top:8px;cursor:pointer;font-size:15px;background:#f8f9ff}
+ .opt.sel{border-color:#8e44ff;background:#f1eaff}
+ .opt.right{border-color:#17c9a0;background:#e6fbf4}
+ .opt.wrong{border-color:#ff5f7e;background:#ffeef1}
+ .timer{position:sticky;top:0;background:#5b3df5;color:#fff;text-align:center;padding:10px;border-radius:14px;font-weight:700;margin-bottom:12px;z-index:5}
+ .score{text-align:center;font-size:20px;font-weight:800;color:#5b3df5;padding:10px}
+ .expl{background:#f1eaff;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px;white-space:pre-wrap;line-height:1.6}
+ .bar2{height:14px;background:#e8eaf8;border-radius:8px;overflow:hidden;margin:6px 0 12px}
+ .bar2 i{display:block;height:100%;border-radius:8px}
+ .src a{color:#5b3df5;display:block;font-size:13px;margin-top:4px;word-break:break-all}
+ .chips label{display:inline-block;background:#f3efff;border-radius:20px;padding:8px 14px;margin:4px 4px 0 0;font-size:14px;color:#1f2340;font-weight:600}
 </style>
 </head>
 <body>
-<h2>Question Predictor</h2>
+
+<div class="hero">
+ <img class="logo" src="icon.svg" alt="logo">
+ <h1>Question Predictor</h1>
+ <p>Analyze papers, take mock exams, track weak topics</p>
+ <button class="install" id="installBtn" onclick="installApp()">Install this app</button>
+</div>
+
+<div class="wrap">
+
+<!-- ================= TAB 1: ANALYZE ================= -->
+<div class="tab on" id="t1">
+
+<details class="guide" id="guide">
+ <summary>New here? Get your free key in 1 minute</summary>
+ <ol>
+  <li>Open <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> and sign in with your Gmail.</li>
+  <li>Tick the terms box (you must be 18 or older), then continue.</li>
+  <li>Tap <b>Create API key</b>. Pick the default project and tap <b>Create key</b>.</li>
+  <li>Tap the copy button next to the key.</li>
+  <li>Come back here, paste it in box 1, and tap <b>Save key</b>. You only do this once.</li>
+ </ol>
+ <div class="warn">Never share your key or a screenshot of it. It is free, no card needed. Google may use free tier prompts to improve its products, so do not upload private personal data.</div>
+</details>
 
 <div class="card">
- <b>1. Gemini API key</b>
- <input id="key" type="password" placeholder="Paste Gemini API key">
+ <div class="head"><div class="num">1</div><b>Your free Gemini key</b></div>
+ <input id="key" type="password" placeholder="Paste your Gemini API key">
+ <label>Model name</label>
  <input id="model" placeholder="Model name">
- <small>Model name is set for you. Change it only if you get a model error.</small>
- <button onclick="saveKey()">Save</button>
+ <small>Already set for you. Change it only if you see a model error.</small>
+ <button onclick="saveKey()">Save key</button>
 </div>
 
 <div class="card">
- <b>2. Previous year question PDFs</b>
+ <div class="head"><div class="num">2</div><b>Previous year papers</b></div>
  <input id="pdfs" type="file" accept="application/pdf" multiple>
- <small>Works with scanned PDFs too. Scanned pages are read as pictures, so it is slower.</small>
- <div id="status"></div>
+ <small>Works with scanned PDFs too. Scanned pages are read as pictures, so it takes longer.</small>
+ <label>Pages to read in each file</label>
+ <div class="row">
+  <div><input id="from" type="number" min="1" placeholder="From page"></div>
+  <div><input id="to" type="number" min="1" placeholder="To page"></div>
+ </div>
+ <div class="tip">Tip: test with pages 1 to 20 first. It is much faster. What it reads is saved on your phone, so Mock Exam can use it later.</div>
 </div>
 
 <div class="card">
- <b>3. Instructions</b>
- <textarea id="inst" rows="5" placeholder="Type instructions, e.g. Make a 100 mark MCQ paper from the topics that repeat most"></textarea>
+ <div class="head"><div class="num">3</div><b>What do you want?</b></div>
+ <textarea id="inst" rows="5" placeholder="Example: Make a 100 mark MCQ paper from the topics that repeat most. Medium to hard."></textarea>
+ <label>Or add a photo of your instructions</label>
  <input id="pic" type="file" accept="image/*">
- <small>Or add a photo of the instructions</small>
- <button onclick="run()">Analyze and make paper</button>
+ <label>Result language</label>
+ <select id="lang">
+  <option value="Bangla">Bangla</option>
+  <option value="English">English</option>
+  <option value="the same language as the original questions">Same as the questions</option>
+ </select>
+ <button class="go" onclick="run()">Analyze and make paper</button>
+ <div class="bar" id="bar"><i id="fill"></i></div>
+ <div class="status" id="status"></div>
+ <small>Keep this screen on and stay on this page while it works.</small>
 </div>
 
-<div class="card"><b>Result</b><div id="out"></div><button onclick="copyOut()">Copy result</button></div>
+<div class="card">
+ <div class="head"><div class="num">4</div><b>Your paper</b></div>
+ <div class="out" id="out">Your result will appear here.</div>
+ <button class="green" onclick="makePdf()">Download as PDF</button>
+ <button class="ghost" onclick="copyOut()">Copy text</button>
+</div>
+</div>
+
+<!-- ================= TAB 2: MOCK EXAM ================= -->
+<div class="tab" id="t2">
+
+<div class="card" id="setup">
+ <div class="head"><div class="num">1</div><b>Set up your mock exam</b></div>
+ <small id="matInfo"></small>
+ <label>Add study material (optional, any year or coaching book)</label>
+ <input id="matFiles" type="file" accept="application/pdf" multiple>
+ <div class="row">
+  <div><label>From page</label><input id="mfrom" type="number" min="1" placeholder="1"></div>
+  <div><label>To page</label><input id="mto" type="number" min="1" placeholder="last"></div>
+ </div>
+ <button class="ghost" onclick="readMaterial()">Read this material and save it</button>
+ <div class="status" id="mstatus"></div>
+
+ <label>Subjects to study</label>
+ <div class="chips" id="subjects">
+  <label><input type="checkbox" value="Physics">Physics</label>
+  <label><input type="checkbox" value="Chemistry">Chemistry</label>
+  <label><input type="checkbox" value="Biology">Biology</label>
+  <label><input type="checkbox" value="Mathematics">Math</label>
+  <label><input type="checkbox" value="English">English</label>
+  <label><input type="checkbox" value="Bangla">Bangla</label>
+  <label><input type="checkbox" value="General Knowledge">GK</label>
+  <label><input type="checkbox" value="ICT">ICT</label>
+ </div>
+ <label>Specific chapters or topics (optional)</label>
+ <input id="chapters" placeholder="Example: Cell division, Newton laws">
+
+ <div class="row">
+  <div><label>Questions</label><input id="qn" type="number" value="20" min="5" max="50"></div>
+  <div><label>Minutes</label><input id="qmin" type="number" value="20" min="5" max="180"></div>
+ </div>
+ <div class="row">
+  <div><label>Marks per right answer</label><input id="mpos" type="number" value="1" step="0.25"></div>
+  <div><label>Cut per wrong answer</label><input id="mneg" type="number" value="0.25" step="0.25"></div>
+ </div>
+ <small>Many Bangladesh admission tests use negative marking. Set the numbers your university uses.</small>
+ <label>Language</label>
+ <select id="mlang">
+  <option value="Bangla">Bangla</option>
+  <option value="English">English</option>
+  <option value="mixed Bangla and English like the real papers">Same as real papers</option>
+ </select>
+ <button class="go" onclick="buildExam()">Create my mock exam</button>
+ <div class="status" id="estatus"></div>
+</div>
+
+<div id="examBox" style="display:none">
+ <div class="timer" id="timer">00:00</div>
+ <div id="questions"></div>
+ <button class="go" id="submitBtn" onclick="finishExam()">Submit exam</button>
+</div>
+
+<div id="resultBox" style="display:none">
+ <div class="card">
+  <div class="score" id="scoreLine"></div>
+  <div class="out" id="scoreDetail"></div>
+  <button onclick="showSetup()">Make another exam</button>
+ </div>
+</div>
+</div>
+
+<!-- ================= TAB 3: WEAK TOPICS ================= -->
+<div class="tab" id="t3">
+ <div class="card">
+  <div class="head"><div class="num">!</div><b>Your weak topics</b></div>
+  <small>Built from your mock exams. The lower the bar, the more you need to study it.</small>
+  <div id="weakList"></div>
+  <button class="ghost" onclick="clearStats()">Reset my stats</button>
+ </div>
+</div>
+
+<!-- ================= TAB 4: UNIVERSITIES ================= -->
+<div class="tab" id="t4">
+ <div class="card">
+  <div class="head"><div class="num">U</div><b>University admission info</b></div>
+  <label>University or cluster</label>
+  <input id="uni" placeholder="Example: Dhaka University, BUET, GST cluster, Agricultural universities">
+  <label>What do you want to know?</label>
+  <select id="uniq">
+   <option value="admission test date, application dates and deadlines">Dates and deadlines</option>
+   <option value="eligibility requirements and minimum GPA">Requirements and GPA</option>
+   <option value="exam pattern, total marks, marks per question and negative marking">Exam pattern and marking</option>
+   <option value="everything: dates, requirements, exam pattern, marking and fees">Everything</option>
+  </select>
+  <button class="go" onclick="lookupUni()">Search latest info</button>
+  <div class="status" id="ustatus"></div>
+  <div class="out" id="uout">Results appear here with source links.</div>
+  <div class="src" id="usrc"></div>
+  <div class="warn">This is a live search by AI. It can be wrong or out of date. Always confirm dates and rules on the official university website before you act on them.</div>
+ </div>
+</div>
+
+</div>
+
+<div class="nav">
+ <div class="on" onclick="go(1)"><span>&#128196;</span>Analyze</div>
+ <div onclick="go(2)"><span>&#9997;</span>Mock Exam</div>
+ <div onclick="go(3)"><span>&#128202;</span>Weak Topics</div>
+ <div onclick="go(4)"><span>&#127979;</span>Universities</div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
@@ -49,54 +256,85 @@ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/p
 const $=id=>document.getElementById(id);
 const DEFAULT_MODEL='gemini-3.1-flash-lite';
 const PAGES_PER_CALL=10;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- tabs ---------- */
+function go(n){
+ for(let i=1;i<=4;i++){$('t'+i).classList.toggle('on',i===n);document.querySelectorAll('.nav div')[i-1].classList.toggle('on',i===n)}
+ window.scrollTo(0,0);
+ if(n===2)refreshMat();
+ if(n===3)drawWeak();
+}
+
+/* ---------- key ---------- */
 $('key').value=localStorage.getItem('gk')||'';
 $('model').value=localStorage.getItem('gm')||DEFAULT_MODEL;
+if(!localStorage.getItem('gk'))$('guide').open=true;
 function saveKey(){
  localStorage.setItem('gk',$('key').value.trim());
  localStorage.setItem('gm',$('model').value.trim()||DEFAULT_MODEL);
+ $('guide').open=false;
  alert('Saved');
 }
+function needKey(){
+ if(localStorage.getItem('gk'))return false;
+ go(1);$('guide').open=true;
+ alert('Save your free Gemini key first. The green guide at the top shows how.');
+ return true;
+}
 function copyOut(){navigator.clipboard.writeText($('out').textContent);alert('Copied')}
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-
+function setBar(pct){$('bar').style.display='block';$('fill').style.width=Math.max(0,Math.min(100,pct))+'%'}
+function makePdf(){
+ const txt=$('out').textContent;
+ if(!txt.trim()||txt.startsWith('Your result')){alert('Make a paper first');return}
+ const w=window.open('','_blank');
+ if(!w){alert('Allow popups, then try again');return}
+ const safe=txt.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ w.document.write('<html><head><meta charset="utf-8"><title>Practice Paper</title><style>body{font-family:sans-serif;font-size:14px;line-height:1.7;white-space:pre-wrap;padding:20px}</style></head><body>'+safe+'</body></html>');
+ w.document.close();
+ setTimeout(()=>w.print(),600);
+}
 function toBase64(file){
  return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(file)});
 }
 
-async function ask(parts){
+/* ---------- Gemini call (with retry) ---------- */
+async function callGemini(body,statusEl){
  const key=localStorage.getItem('gk');
  const model=localStorage.getItem('gm')||DEFAULT_MODEL;
- if(!key)throw new Error('Paste and save your Gemini key first');
+ if(!key)throw new Error('Paste and save your Gemini key first.');
  const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent';
  for(let attempt=1;attempt<=8;attempt++){
   let res,j;
   try{
-   res=await fetch(url,{
-    method:'POST',
-    headers:{'content-type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{maxOutputTokens:8000}})
-   });
+   res=await fetch(url,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
    j=await res.json();
-  }catch(e){
-   await sleep(5000);continue;
-  }
+  }catch(e){await sleep(5000);continue}
   if(res.status===429||res.status===503){
    const wait=20*attempt;
-   for(let s=wait;s>0;s--){$('status').textContent='Free limit hit. Waiting '+s+'s then retrying (try '+attempt+' of 8)';await sleep(1000)}
+   for(let s=wait;s>0;s--){statusEl.textContent='Free limit hit. Waiting '+s+'s then retrying (try '+attempt+' of 8)';await sleep(1000)}
    continue;
   }
   if(j.error)throw new Error(j.error.message);
-  const cand=j.candidates&&j.candidates[0];
-  if(!cand||!cand.content)throw new Error('Empty answer. Try again.');
-  return cand.content.parts.map(p=>p.text||'').join('');
+  return j;
  }
- throw new Error('Free limit still busy. Wait a few minutes and tap the button again.');
+ throw new Error('Free limit still busy. Wait a few minutes and try again.');
+}
+function textOf(j){
+ const c=j.candidates&&j.candidates[0];
+ if(!c||!c.content||!c.content.parts)throw new Error('Empty answer. Try again.');
+ return c.content.parts.map(p=>p.text||'').join('');
+}
+async function ask(parts,statusEl){
+ const j=await callGemini({contents:[{role:'user',parts}],generationConfig:{maxOutputTokens:8000}},statusEl||$('status'));
+ return textOf(j);
 }
 
+/* ---------- PDF reading ---------- */
 async function renderPage(pdf,p){
  const page=await pdf.getPage(p);
  const base=page.getViewport({scale:1});
- const scale=Math.min(1.6,1400/Math.max(base.width,base.height)*1.0+0.6);
+ const scale=Math.min(1.6,1400/Math.max(base.width,base.height)+0.6);
  const vp=page.getViewport({scale:scale});
  const canvas=document.createElement('canvas');
  canvas.width=vp.width;canvas.height=vp.height;
@@ -105,52 +343,41 @@ async function renderPage(pdf,p){
  canvas.width=0;canvas.height=0;
  return data;
 }
+const EXTRACT='These are scanned pages from a past university admission exam or a study book. Read every question and every important fact on the pages, in Bangla or English as written. For each question write: the subject, the topic, and the question text with its options. For study text write the subject, topic and key points. Skip page headers. Keep it compact and complete. Do not invent anything.';
 
-const EXTRACT='These are scanned pages from a past university admission exam. Read every question on the pages, in Bangla or English as written. For each question write: the subject, the topic, and the question text with its options. Skip page headers and instructions. Keep it compact and complete. Do not invent questions.';
-
-async function readFile(file,idx,total){
+async function readOneFile(file,idx,total,fromEl,toEl,statusEl,onPages){
  const buf=await file.arrayBuffer();
  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
  const n=pdf.numPages;
+ const first=Math.max(1,parseInt(fromEl.value)||1);
+ const last=Math.min(n,parseInt(toEl.value)||n);
+ if(first>last)return '=== '+file.name+' ===\n(Page range is outside this file, which has '+n+' pages.)';
  let out=[];
- for(let start=1;start<=n;start+=PAGES_PER_CALL){
-  const end=Math.min(n,start+PAGES_PER_CALL-1);
+ for(let start=first;start<=last;start+=PAGES_PER_CALL){
+  const end=Math.min(last,start+PAGES_PER_CALL-1);
   const parts=[];
   for(let p=start;p<=end;p++){
-   $('status').textContent='File '+(idx+1)+' of '+total+': preparing page '+p+' of '+n;
+   statusEl.textContent='File '+(idx+1)+' of '+total+': preparing page '+p+' (range '+first+' to '+last+' of '+n+')';
    parts.push({inline_data:{mime_type:'image/jpeg',data:await renderPage(pdf,p)}});
   }
   parts.push({text:EXTRACT});
-  $('status').textContent='File '+(idx+1)+' of '+total+': Gemini is reading pages '+start+' to '+end+' of '+n;
-  out.push(await ask(parts));
+  statusEl.textContent='File '+(idx+1)+' of '+total+': Gemini is reading pages '+start+' to '+end;
+  out.push(await ask(parts,statusEl));
+  if(onPages)onPages(end-start+1);
  }
  return '=== '+file.name+' ===\n'+out.join('\n');
 }
-
-async function run(){
- try{
-  const files=[...$('pdfs').files];
-  if(!files.length){alert('Pick PDFs first');return}
-  let extracted=[];
-  for(let i=0;i<files.length;i++){
-   $('out').textContent='Reading file '+(i+1)+' of '+files.length+'. This takes a while. Keep the screen on.';
-   extracted.push(await readFile(files[i],i,files.length));
-  }
-
-  $('out').textContent='Analyzing all years together...';
-  $('status').textContent='';
-  const all=extracted.join('\n\n');
-  const analysis=await ask([{text:'Here are the questions extracted from several years of past admission exams:\n\n'+all.slice(0,700000)+'\n\nList every subject and topic with how many questions came each year, which topics repeat most, the question styles, and the difficulty. Be compact.'}]);
-
-  $('out').textContent='Making your paper...';
-  const parts=[];
-  const pic=$('pic').files[0];
-  if(pic)parts.push({inline_data:{mime_type:pic.type,data:await toBase64(pic)}});
-  parts.push({text:'Analysis of past admission exams:\n\n'+analysis+'\n\nA sample of the real past questions:\n\n'+all.slice(0,150000)+'\n\nInstructions from the student:\n'+($('inst').value||'(see the picture)')+'\n\nFollow the instructions exactly. Predict the most likely topics from the real past questions above, then write the paper with an answer key. Use the same language and style as the real papers.'});
-  $('out').textContent=await ask(parts);
-  $('status').textContent='Done';
- }catch(e){$('out').textContent='Error: '+e.message}
+async function countPages(files,fromEl,toEl){
+ let t=0;
+ const f1=Math.max(1,parseInt(fromEl.value)||1);
+ const t1=parseInt(toEl.value)||1e9;
+ for(const f of files){
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+  const last=Math.min(pdf.numPages,t1);
+  if(last>=f1)t+=last-f1+1;
+ }
+ return Math.max(1,t);
 }
-</script>
-</body>
-</html>
+
+/* ---------- saved material (used by Mock Exam) ---------- */
+function getMat(){
